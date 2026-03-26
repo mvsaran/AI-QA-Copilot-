@@ -1,0 +1,10 @@
+/* OutputTabs.css */
+
+.output-tabs {
+  padding: 0;
+  overflow: hidden;
+}
+
+.tab-panel {
+  padding: var(--space-6);
+}

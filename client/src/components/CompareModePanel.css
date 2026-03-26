@@ -1,0 +1,68 @@
+/* CompareModePanel.css */
+
+.compare-panel {
+  padding-top: var(--space-8);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.compare-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.compare-title {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.compare-desc {
+  color: var(--color-text-secondary);
+  font-size: 0.9rem;
+  max-width: 680px;
+}
+
+.compare-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.compare-inputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+
+.compare-results {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.compare-results-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+
+.compare-results-header h3 {
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+
+/* Shared with Panel.css */
+.section-title {
+  font-size: 0.9375rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-border);
+}
+
+@media (max-width: 768px) {
+  .compare-inputs { grid-template-columns: 1fr; }
+}

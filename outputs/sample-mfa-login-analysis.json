@@ -1,0 +1,148 @@
+{
+  "feature_title": "Secure Login with MFA",
+  "requirement_summary": "Users must authenticate using email/password followed by a time-based OTP (TOTP) sent via SMS or authenticator app. OTPs expire after 5 minutes and accounts lock for 15 minutes after 3 failed OTP attempts.",
+  "ambiguities": [
+    "What happens if the user's registered mobile number is changed before MFA is triggered?",
+    "Is MFA mandatory for all users or can it be opted out by certain roles?",
+    "Is there an account recovery flow for users who have lost access to both SMS and authenticator app?",
+    "Should failed password attempts also trigger a lockout, or only failed OTP attempts?"
+  ],
+  "clarification_questions": [
+    "What is the maximum number of password attempt failures before lockout?",
+    "Should MFA be enforced for API clients / service accounts?",
+    "Is there a 'remember this device' or trusted device feature planned?",
+    "What notification should the user receive when their account is locked?",
+    "Is the authenticator app TOTP standard (RFC 6238) or proprietary?"
+  ],
+  "business_rules": [
+    "OTP is valid for exactly 5 minutes from time of generation.",
+    "3 consecutive failed OTP attempts result in a 15-minute account lockout.",
+    "During lockout, further login attempts must be rejected with a clear message and remaining lockout time.",
+    "Users may choose between SMS OTP or TOTP authenticator app.",
+    "The system must rate-limit SMS OTP resend requests."
+  ],
+  "dependencies": [
+    "SMS gateway integration (e.g. Twilio, AWS SNS)",
+    "TOTP library on backend (e.g. speakeasy, otplib)",
+    "Session management / JWT infrastructure",
+    "User account lockout store (Redis recommended for TTL-based locking)"
+  ],
+  "acceptance_criteria": [
+    {
+      "scenario": "Successful login with SMS OTP",
+      "given": "A registered user with a verified mobile number and active account",
+      "when": "The user enters valid credentials and then enters the OTP received via SMS within 5 minutes",
+      "then": "The user is authenticated and redirected to their dashboard",
+      "and": ["An access token is issued and stored securely", "Login event is recorded in the audit log"]
+    },
+    {
+      "scenario": "Account lockout after 3 failed OTP attempts",
+      "given": "A user who has entered a valid password but enters an incorrect OTP",
+      "when": "The user fails OTP verification 3 consecutive times",
+      "then": "The account is locked for 15 minutes and the user sees a lockout message with remaining time",
+      "and": ["Further login attempts during lockout are rejected", "A lockout notification email is sent to the user"]
+    }
+  ],
+  "test_cases": [
+    {
+      "id": "TC-001",
+      "title": "Successful login with valid credentials and SMS OTP",
+      "type": "Functional",
+      "priority": "High",
+      "preconditions": ["User account exists with verified email and mobile number", "MFA is enabled for the user account"],
+      "steps": [
+        "Navigate to the login page",
+        "Enter valid email and password",
+        "Click the 'Sign In' button",
+        "Wait for OTP screen to appear",
+        "Retrieve OTP from registered SMS",
+        "Enter the OTP in the OTP field",
+        "Click 'Verify'"
+      ],
+      "expected_result": "User is authenticated and redirected to the dashboard. Access token is issued."
+    },
+    {
+      "id": "TC-002",
+      "title": "Account lockout after 3 consecutive invalid OTP entries",
+      "type": "Negative",
+      "priority": "High",
+      "preconditions": ["User account exists and is active", "User has passed password verification"],
+      "steps": [
+        "Navigate to OTP entry screen",
+        "Enter invalid OTP (attempt 1) – verify error message",
+        "Enter invalid OTP (attempt 2) – verify error message",
+        "Enter invalid OTP (attempt 3) – verify account lockout message"
+      ],
+      "expected_result": "Account is locked for 15 minutes. User sees lockout message with remaining time. No further attempts allowed during lockout."
+    },
+    {
+      "id": "TC-003",
+      "title": "OTP expires after 5 minutes",
+      "type": "Boundary",
+      "priority": "High",
+      "preconditions": ["User is on OTP entry screen after successful password entry"],
+      "steps": [
+        "Note the time when OTP is sent",
+        "Wait for 5 minutes and 1 second",
+        "Enter the original OTP"
+      ],
+      "expected_result": "OTP is rejected with an 'OTP has expired' message. User is prompted to request a new OTP."
+    }
+  ],
+  "test_data": [
+    {
+      "scenario": "Valid user credentials (happy path)",
+      "data": {
+        "email": "testuser@example.com",
+        "password": "ValidP@ss1",
+        "mobile": "+1-555-000-1234",
+        "otp": "<dynamic – retrieve from SMS>"
+      }
+    },
+    {
+      "scenario": "Invalid OTP (negative path)",
+      "data": {
+        "email": "testuser@example.com",
+        "password": "ValidP@ss1",
+        "otp": "000000"
+      }
+    }
+  ],
+  "risk_summary": {
+    "high_risk_areas": [
+      "Account lockout logic: incorrect lockout duration or counter reset could allow brute-force attacks",
+      "OTP expiry: clock skew between server and authenticator app could cause valid OTPs to be rejected",
+      "SMS delivery failures: users may not receive OTP in time, blocking legitimate access"
+    ],
+    "medium_risk_areas": [
+      "Rate limiting on OTP resend: absence could allow SMS flooding / abuse",
+      "Session fixation: session token must be rotated after successful MFA completion"
+    ],
+    "low_risk_areas": [
+      "UI/UX: OTP input field should accept pasted values for usability",
+      "Audit logging: ensure login attempts and failures are logged with timestamp and IP"
+    ]
+  },
+  "api_test_checklist": [
+    {
+      "endpoint": "POST /api/auth/login",
+      "checks": [
+        "Returns 200 and OTP challenge token on valid credentials",
+        "Returns 401 on invalid password",
+        "Returns 429 on too many rapid requests (rate limiting)",
+        "Does not reveal whether email exists in error response (prevent user enumeration)"
+      ]
+    },
+    {
+      "endpoint": "POST /api/auth/verify-otp",
+      "checks": [
+        "Returns 200 and access token on valid OTP",
+        "Returns 401 on invalid OTP",
+        "Returns 401 with lockout information after 3 failures",
+        "Returns 400 on expired OTP",
+        "Rejects replay of a previously used valid OTP"
+      ]
+    }
+  ],
+  "cypress_skeleton": "// AI QA Copilot – Cypress Skeleton\n// Feature: Secure Login with MFA\n// SKELETON ONLY – Replace TODO values before running\n\ndescribe('Secure Login with MFA', () => {\n  const BASE_URL = Cypress.env('baseUrl') || 'http://localhost:3000';\n\n  beforeEach(() => {\n    cy.visit(`${BASE_URL}/login`);\n  });\n\n  it('TC-001: should log in successfully with valid credentials and OTP', () => {\n    cy.get('[data-testid=\"email-input\"]').type('testuser@example.com'); // TODO: use fixture\n    cy.get('[data-testid=\"password-input\"]').type('ValidP@ss1');\n    cy.get('[data-testid=\"login-submit\"]').click();\n\n    cy.get('[data-testid=\"otp-input\"]').should('be.visible');\n    cy.get('[data-testid=\"otp-input\"]').type('123456'); // TODO: retrieve real OTP from test inbox\n    cy.get('[data-testid=\"otp-submit\"]').click();\n\n    cy.url().should('include', '/dashboard');\n    cy.get('[data-testid=\"user-greeting\"]').should('be.visible');\n  });\n\n  it('TC-002: should lock account after 3 failed OTP attempts', () => {\n    cy.get('[data-testid=\"email-input\"]').type('testuser@example.com');\n    cy.get('[data-testid=\"password-input\"]').type('ValidP@ss1');\n    cy.get('[data-testid=\"login-submit\"]').click();\n\n    for (let i = 0; i < 3; i++) {\n      cy.get('[data-testid=\"otp-input\"]').clear().type('000000');\n      cy.get('[data-testid=\"otp-submit\"]').click();\n    }\n\n    cy.get('[data-testid=\"lockout-message\"]').should('be.visible');\n    cy.get('[data-testid=\"lockout-message\"]').should('contain', '15 minutes');\n  });\n\n  it('TC-003: should reject an expired OTP', () => {\n    // TODO: use cy.clock() to fast-forward time past OTP expiry\n    cy.get('[data-testid=\"email-input\"]').type('testuser@example.com');\n    cy.get('[data-testid=\"password-input\"]').type('ValidP@ss1');\n    cy.get('[data-testid=\"login-submit\"]').click();\n\n    cy.clock();\n    cy.tick(5 * 60 * 1000 + 1000); // fast-forward 5 minutes + 1s\n    cy.get('[data-testid=\"otp-input\"]').type('123456');\n    cy.get('[data-testid=\"otp-submit\"]').click();\n\n    cy.get('[data-testid=\"error-message\"]').should('contain', 'expired');\n  });\n});"
+}

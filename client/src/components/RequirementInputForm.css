@@ -1,0 +1,69 @@
+/* RequirementInputForm.css */
+
+.req-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.req-form-header {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.req-form-title {
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.req-form-desc {
+  font-size: 0.8125rem;
+  color: var(--color-text-muted);
+  line-height: 1.5;
+}
+
+.form-divider {
+  border: none;
+  border-top: 1px solid var(--color-border);
+}
+
+.form-hint {
+  color: var(--color-text-muted);
+  font-weight: 400;
+  font-size: 0.8rem;
+}
+
+.char-count {
+  font-size: 0.75rem;
+  color: var(--color-text-muted);
+  text-align: right;
+  margin-top: -var(--space-1);
+}
+
+.char-count.warn { color: var(--color-warning); }
+
+.req-form-actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  align-items: stretch;
+}
+
+.generate-btn {
+  width: 100%;
+  animation: glow 3s ease-in-out infinite;
+}
+
+.generate-btn:hover {
+  animation: none;
+}
+
+.form-validation-hint {
+  font-size: 0.8125rem;
+  color: var(--color-danger);
+  margin-top: -var(--space-2);
+}
+
+.required { color: var(--color-danger); }

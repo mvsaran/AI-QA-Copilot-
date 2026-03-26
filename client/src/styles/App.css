@@ -1,0 +1,41 @@
+/* App.css – Layout-level styles for the root App component */
+
+.app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+
+.app-main {
+  flex: 1;
+  padding: var(--space-8) 0 var(--space-12);
+}
+
+.app-layout {
+  max-width: var(--content-max-width);
+  margin: 0 auto;
+  padding: 0 var(--space-6);
+  display: grid;
+  grid-template-columns: 380px 1fr;
+  gap: var(--space-6);
+  align-items: start;
+}
+
+.input-sidebar {
+  position: sticky;
+  top: var(--space-6);
+}
+
+.output-area {
+  min-height: 400px;
+}
+
+@media (max-width: 1024px) {
+  .app-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .input-sidebar {
+    position: static;
+  }
+}
